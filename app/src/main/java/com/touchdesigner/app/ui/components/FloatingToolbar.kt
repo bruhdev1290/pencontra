@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.GridOn
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
@@ -48,6 +49,7 @@ fun FloatingToolbar(
     onAddRectangle: () -> Unit,
     onAddEllipse: () -> Unit,
     onAddText: () -> Unit,
+    onAddImage: () -> Unit,
     onUndo: () -> Unit,
     onRedo: () -> Unit,
     onToggleGrid: () -> Unit,
@@ -93,6 +95,13 @@ fun FloatingToolbar(
                 icon = Icons.Default.TextFields,
                 label = "Text",
                 onClick = onAddText
+            )
+            
+            // Add image button
+            ToolbarButton(
+                icon = Icons.Default.Image,
+                label = "Image",
+                onClick = onAddImage
             )
             
             ToolbarDivider()

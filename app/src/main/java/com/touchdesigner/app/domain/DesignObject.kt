@@ -28,7 +28,10 @@ data class DesignObject(
     val textAlign: TextAlign = TextAlign.Left,
     // Stroke properties
     val strokeWidth: Float = 0f,
-    val strokeColor: Color = Color.Black
+    val strokeColor: Color = Color.Black,
+    // Image properties
+    val imageUri: String = "",
+    val imageScaleMode: ImageScaleMode = ImageScaleMode.FIT
 ) {
     /**
      * Center point of the object in canvas coordinates
@@ -153,6 +156,28 @@ data class DesignObject(
                 fontSize = fontSize
             )
         }
+
+        /**
+         * Creates a new image object at the specified position
+         */
+        fun createImage(
+            x: Float = 0f,
+            y: Float = 0f,
+            width: Float = 200f,
+            height: Float = 200f,
+            imageUri: String,
+            scaleMode: ImageScaleMode = ImageScaleMode.FIT
+        ): DesignObject = DesignObject(
+            type = ObjectType.IMAGE,
+            x = x,
+            y = y,
+            width = width,
+            height = height,
+            color = Color.Transparent,
+            name = "Image",
+            imageUri = imageUri,
+            imageScaleMode = scaleMode
+        )
     }
 }
 
@@ -162,6 +187,13 @@ enum class ObjectType {
     TEXT,
     IMAGE,
     LINE
+}
+
+enum class ImageScaleMode {
+    FIT,      // Scale to fit within bounds, maintain aspect ratio
+    FILL,     // Scale to fill bounds, maintain aspect ratio (may crop)
+    STRETCH,  // Stretch to fill bounds, ignore aspect ratio
+    TILE      // Repeat image to fill bounds
 }
 
 enum class ResizeAnchor {

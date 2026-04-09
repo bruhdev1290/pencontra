@@ -450,6 +450,54 @@ private fun DrawScope.drawDesignObject(obj: DesignObject) {
                     textPaint
                 )
             }
+            ObjectType.IMAGE -> {
+                // Draw placeholder for image
+                drawRect(
+                    color = Color(0xFFE0E0E0),
+                    topLeft = Offset.Zero,
+                    size = Size(obj.width, obj.height)
+                )
+                
+                // Draw border
+                drawRect(
+                    color = Color(0xFF9E9E9E),
+                    topLeft = Offset.Zero,
+                    size = Size(obj.width, obj.height),
+                    style = Stroke(width = 2f)
+                )
+                
+                // Draw image icon/text
+                val imageText = "📷 Image"
+                val textPaint = android.graphics.Paint().apply {
+                    color = android.graphics.Color.DKGRAY
+                    textSize = 24f
+                    isAntiAlias = true
+                    textAlign = android.graphics.Paint.Align.CENTER
+                }
+                
+                drawContext.canvas.nativeCanvas.drawText(
+                    imageText,
+                    obj.width / 2,
+                    obj.height / 2,
+                    textPaint
+                )
+                
+                // Draw scale mode
+                val modeText = obj.imageScaleMode.name
+                val modePaint = android.graphics.Paint().apply {
+                    color = android.graphics.Color.GRAY
+                    textSize = 16f
+                    isAntiAlias = true
+                    textAlign = android.graphics.Paint.Align.CENTER
+                }
+                
+                drawContext.canvas.nativeCanvas.drawText(
+                    modeText,
+                    obj.width / 2,
+                    obj.height / 2 + 30f,
+                    modePaint
+                )
+            }
             else -> {
                 // Fallback to rectangle for unsupported types
                 drawRect(

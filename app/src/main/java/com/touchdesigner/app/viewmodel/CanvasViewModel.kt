@@ -208,6 +208,31 @@ class CanvasViewModel : ViewModel() {
     }
 
     /**
+     * Creates a new image object at the center of the current viewport
+     */
+    fun createImage(imageUri: String) {
+        val currentState = _uiState.value
+        val (screenX, screenY) = currentState.viewport.canvasToScreen(0f, 0f)
+        val centerX = (screenX + 400f) / currentState.viewport.scale
+        val centerY = (screenY + 300f) / currentState.viewport.scale
+
+        val newObject = DesignObject.createImage(
+            x = centerX - 100f,
+            y = centerY - 100f,
+            width = 200f,
+            height = 200f,
+            imageUri = imageUri
+        )
+
+        updateState { state ->
+            state.copy(
+                objects = state.objects + newObject,
+                selectedObjectId = newObject.id
+            )
+        }
+    }
+
+    /**
      * Deletes the currently selected object
      */
     fun deleteSelectedObject() {

@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.GridOn
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.AlertDialog
@@ -218,6 +219,21 @@ fun FloatingActionMenu(
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Default.RadioButtonUnchecked,
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+        )
+        
+        DropdownMenuItem(
+            text = { Text("Image") },
+            onClick = {
+                onAddImage()
+                onDismiss()
+            },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Default.Image,
                     contentDescription = null,
                     modifier = Modifier.size(24.dp)
                 )

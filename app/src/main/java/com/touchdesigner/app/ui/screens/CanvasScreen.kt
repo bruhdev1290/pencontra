@@ -36,6 +36,7 @@ import com.touchdesigner.app.ui.components.DeleteConfirmationDialog
 import com.touchdesigner.app.ui.components.DesignCanvas
 import com.touchdesigner.app.ui.components.FloatingActionMenu
 import com.touchdesigner.app.ui.components.FloatingToolbar
+import com.touchdesigner.app.ui.components.ImagePickerDialog
 import com.touchdesigner.app.ui.components.PropertyInspector
 import com.touchdesigner.app.ui.components.SelectionToolbar
 import com.touchdesigner.app.ui.components.TextEditDialog
@@ -74,6 +75,9 @@ fun CanvasScreen(
     // Text edit dialog state
     var showTextEditDialog by remember { mutableStateOf(false) }
     
+    // Image picker dialog state
+    var showImagePickerDialog by remember { mutableStateOf(false) }
+    
     val selectedObject = uiState.selectedObject
 
     Scaffold(
@@ -85,6 +89,7 @@ fun CanvasScreen(
                     onAddRectangle = { viewModel.createRectangle() },
                     onAddEllipse = { viewModel.createEllipse() },
                     onAddText = { viewModel.createText() },
+                    onAddImage = { showImagePickerDialog = true },
                     onUndo = { viewModel.undo() },
                     onRedo = { viewModel.redo() },
                     onToggleGrid = { viewModel.toggleGrid() },
@@ -168,7 +173,8 @@ fun CanvasScreen(
                     onDismiss = { showFabMenu = false },
                     onAddRectangle = { viewModel.createRectangle() },
                     onAddEllipse = { viewModel.createEllipse() },
-                    onAddText = { viewModel.createText() }
+                    onAddText = { viewModel.createText() },
+                    onAddImage = { showImagePickerDialog = true }
                 )
             }
         }
@@ -239,4 +245,14 @@ fun CanvasScreen(
         hasSelection = selectedObject != null,
         canPaste = viewModel.canPaste
     )
+    
+    // Image picker dialog
+    if (showImagePickerDialog) {
+        ImagePickerDialog(
+            onDismiss = { showImagePickerDialog = false },
+            onConfirm = { imageUrl ->
+                viewModel.createImage(imageUrl)
+            }
+        )
+    }
 }
