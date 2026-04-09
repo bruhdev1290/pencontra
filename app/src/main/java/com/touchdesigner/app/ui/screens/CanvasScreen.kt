@@ -38,6 +38,7 @@ import com.touchdesigner.app.ui.components.FloatingActionMenu
 import com.touchdesigner.app.ui.components.FloatingToolbar
 import com.touchdesigner.app.ui.components.PropertyInspector
 import com.touchdesigner.app.ui.components.SelectionToolbar
+import com.touchdesigner.app.ui.components.TextEditDialog
 import com.touchdesigner.app.viewmodel.CanvasViewModel
 
 /**
@@ -70,6 +71,9 @@ fun CanvasScreen(
     // Delete confirmation state
     var showDeleteConfirmation by remember { mutableStateOf(false) }
     
+    // Text edit dialog state
+    var showTextEditDialog by remember { mutableStateOf(false) }
+    
     val selectedObject = uiState.selectedObject
 
     Scaffold(
@@ -79,10 +83,13 @@ fun CanvasScreen(
             Column {
                 FloatingToolbar(
                     onAddRectangle = { viewModel.createRectangle() },
+                    onAddEllipse = { viewModel.createEllipse() },
+                    onAddText = { viewModel.createText() },
                     onUndo = { viewModel.undo() },
                     onRedo = { viewModel.redo() },
                     onToggleGrid = { viewModel.toggleGrid() },
                     onResetViewport = { viewModel.resetViewport() },
+                    onShowMenu = { showContextMenu = true },
                     canUndo = viewModel.canUndo,
                     canRedo = viewModel.canRedo,
                     isGridVisible = uiState.gridSettings.showGrid,
@@ -96,6 +103,9 @@ fun CanvasScreen(
                         onDelete = { showDeleteConfirmation = true },
                         onBringToFront = { viewModel.bringToFront() },
                         onSendToBack = { viewModel.sendToBack() },
+                        onEdit = if (selectedObject.type.name == "TEXT") {
+                            { showTextEditDialog = true }
+                        } else null,
                         modifier = Modifier.align(Alignment.CenterHorizontally)
                     )
                 }
@@ -156,7 +166,9 @@ fun CanvasScreen(
                 FloatingActionMenu(
                     expanded = showFabMenu,
                     onDismiss = { showFabMenu = false },
-                    onAddRectangle = { viewModel.createRectangle() }
+                    onAddRectangle = { viewModel.createRectangle() },
+                    onAddEllipse = { viewModel.createEllipse() },
+                    onAddText = { viewModel.createText() }
                 )
             }
         }
@@ -171,6 +183,15 @@ fun CanvasScreen(
             },
             onRotationChange = { rotation ->
                 viewModel.updateSelectedObjectRotation(rotation)
+            },
+            onCornerRadiusChange = { cornerRadius ->
+                viewModel.updateSelectedObjectCornerRadius(cornerRadius)
+            },
+            onStrokeWidthChange = { strokeWidth ->
+                viewModel.updateSelectedObjectStrokeWidth(strokeWidth)
+            },
+            onStrokeColorChange = { strokeColor ->
+                viewModel.updateSelectedObjectStrokeColor(strokeColor)
             },
             sheetState = sheetState,
             onDismiss = { showInspector = false }
@@ -188,4 +209,34 @@ fun CanvasScreen(
             onDismiss = { showDeleteConfirmation = false }
         )
     }
+    
+    // Text edit dialog
+    if (showTextEditDialog && selectedObject != null && selectedObject.type.name == "TEXT") {
+        TextEditDialog(
+            textObject = selectedObject,
+            onDismiss = { showTextEditDialog = false },
+            onConfirm = { text, fontSize ->
+                viewModel.updateSelectedText(text, fontSize)
+            }
+        )
+    }
+    
+    // Context menu
+    ContextMenu(
+        expanded = showContextMenu,
+        onDismiss = { showContextMenu = false },
+        onEdit = { 
+            if (selectedObject?.type?.name == "TEXT") {
+                showTextEditDialog = true
+            }
+        },
+        onDuplicate = { viewModel.duplicateSelectedObject() },
+        onDelete = { showDeleteConfirmation = true },
+        onBringToFront = { viewModel.bringToFront() },
+        onSendToBack = { viewModel.sendToBack() },
+        onCopy = { viewModel.copySelectedObject() },
+        onPaste = { viewModel.pasteObject() },
+        hasSelection = selectedObject != null,
+        canPaste = viewModel.canPaste
+    )
 }

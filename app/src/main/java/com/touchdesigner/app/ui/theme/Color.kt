@@ -30,3 +30,4 @@ val CanvasBackground = Color(0xFF2A2A2A)
 val CanvasGridLine = Color(0xFF404040)
 val SelectionHighlight = Color(0xFF2196F3)
 val SelectionHandle = Color(0xFF2196F3)
+val SmartGuideColor = Color(0xFF00E5FF)  // Cyan color for smart guides

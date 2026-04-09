@@ -17,7 +17,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BorderColor
 import androidx.compose.material.icons.filled.ColorLens
+import androidx.compose.material.icons.filled.RoundedCorner
 import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Transform
@@ -56,6 +58,9 @@ fun PropertyInspector(
     selectedObject: DesignObject?,
     onColorChange: (Color) -> Unit,
     onRotationChange: (Float) -> Unit,
+    onCornerRadiusChange: (Float) -> Unit = {},
+    onStrokeWidthChange: (Float) -> Unit = {},
+    onStrokeColorChange: (Color) -> Unit = {},
     sheetState: SheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = false,
         confirmValueChange = { true }
@@ -156,9 +161,101 @@ fun PropertyInspector(
                     }
                 )
                 
+                // Corner Radius section (only for rectangles)
+                if (selectedObject.type.name == "RECTANGLE") {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Divider()
+                    Spacer(modifier = Modifier.height(16.dp))
+                    
+                    PropertySection(
+                        icon = Icons.Default.RoundedCorner,
+                        title = "Corner Radius",
+                        content = {
+                            var sliderRadius by remember(selectedObject.cornerRadius) {
+                                mutableFloatStateOf(selectedObject.cornerRadius)
+                            }
+                            
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = "${sliderRadius.toInt()}",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    modifier = Modifier.width(48.dp)
+                                )
+                                Slider(
+                                    value = sliderRadius,
+                                    onValueChange = { 
+                                        sliderRadius = it
+                                    },
+                                    onValueChangeFinished = {
+                                        onCornerRadiusChange(sliderRadius)
+                                    },
+                                    valueRange = 0f..80f,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    )
+                }
+                
                 Spacer(modifier = Modifier.height(16.dp))
                 Divider()
                 Spacer(modifier = Modifier.height(16.dp))
+                
+                // Stroke section (only for shapes)
+                if (selectedObject.type.name == "RECTANGLE" || selectedObject.type.name == "ELLIPSE") {
+                    PropertySection(
+                        icon = Icons.Default.BorderColor,
+                        title = "Border",
+                        content = {
+                            // Stroke width slider
+                            var sliderStrokeWidth by remember(selectedObject.strokeWidth) {
+                                mutableFloatStateOf(selectedObject.strokeWidth)
+                            }
+                            
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = "${sliderStrokeWidth.toInt()}px",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    modifier = Modifier.width(48.dp)
+                                )
+                                Slider(
+                                    value = sliderStrokeWidth,
+                                    onValueChange = { 
+                                        sliderStrokeWidth = it
+                                    },
+                                    onValueChangeFinished = {
+                                        onStrokeWidthChange(sliderStrokeWidth)
+                                    },
+                                    valueRange = 0f..20f,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            
+                            Spacer(modifier = Modifier.height(12.dp))
+                            
+                            // Stroke color picker (compact)
+                            Text(
+                                text = "Border Color",
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(bottom = 8.dp)
+                            )
+                            StrokeColorPicker(
+                                selectedColor = selectedObject.strokeColor,
+                                onColorSelected = onStrokeColorChange
+                            )
+                        }
+                    )
+                    
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Divider()
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
                 
                 // Color section
                 PropertySection(
@@ -337,6 +434,55 @@ private fun ColorSwatch(
 }
 
 @Composable
+private fun StrokeColorPicker(
+    selectedColor: Color,
+    onColorSelected: (Color) -> Unit
+) {
+    val presetColors = listOf(
+        Color(0xFF000000), // Black
+        Color(0xFFFFFFFF), // White
+        Color(0xFFF44336), // Red
+        Color(0xFF2196F3), // Blue
+        Color(0xFF4CAF50), // Green
+        Color(0xFFFF9800), // Orange
+        Color(0xFF9C27B0), // Purple
+        Color(0xFF795548), // Brown
+        Color(0xFF607D8B), // Blue Grey
+    )
+    
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        items(presetColors) { color ->
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(color)
+                    .then(
+                        if (color == Color.White) {
+                            Modifier.background(
+                                Color.White.copy(alpha = 0.9f)
+                            )
+                        } else Modifier
+                    )
+                    .clickable { onColorSelected(color) },
+                contentAlignment = Alignment.Center
+            ) {
+                if (color == selectedColor) {
+                    Surface(
+                        shape = CircleShape,
+                        color = if (color == Color.Black) Color.White else Color.Black,
+                        modifier = Modifier.size(12.dp)
+                    ) {}
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun EmptyInspector() {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -397,7 +543,11 @@ fun CompactPropertyBar(
                         style = MaterialTheme.typography.titleMedium
                     )
                     Text(
-                        text = "%.0f × %.0f".format(selectedObject.width, selectedObject.height),
+                        text = if (selectedObject.type.name == "RECTANGLE" && selectedObject.cornerRadius > 0) {
+                            "%.0f × %.0f • R%.0f".format(selectedObject.width, selectedObject.height, selectedObject.cornerRadius)
+                        } else {
+                            "%.0f × %.0f".format(selectedObject.width, selectedObject.height)
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )

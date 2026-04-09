@@ -7,12 +7,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -48,7 +49,10 @@ fun ContextMenu(
     onDelete: () -> Unit,
     onBringToFront: () -> Unit,
     onSendToBack: () -> Unit,
-    hasSelection: Boolean
+    onCopy: () -> Unit,
+    onPaste: () -> Unit,
+    hasSelection: Boolean,
+    canPaste: Boolean
 ) {
     DropdownMenu(
         expanded = expanded,
@@ -70,6 +74,15 @@ fun ContextMenu(
                 icon = Icons.Default.ContentCopy,
                 onClick = {
                     onDuplicate()
+                    onDismiss()
+                }
+            )
+            
+            ContextMenuItem(
+                text = "Copy",
+                icon = Icons.Default.ContentCopy,
+                onClick = {
+                    onCopy()
                     onDismiss()
                 }
             )
@@ -108,13 +121,16 @@ fun ContextMenu(
             )
         } else {
             // Canvas context menu when nothing is selected
-            ContextMenuItem(
-                text = "Paste",
-                icon = Icons.Default.ContentCopy,
-                onClick = {
-                    onDismiss()
-                }
-            )
+            if (canPaste) {
+                ContextMenuItem(
+                    text = "Paste",
+                    icon = Icons.AutoMirrored.Filled.Redo,
+                    onClick = {
+                        onPaste()
+                        onDismiss()
+                    }
+                )
+            }
         }
     }
 }
@@ -168,6 +184,7 @@ fun FloatingActionMenu(
     expanded: Boolean,
     onDismiss: () -> Unit,
     onAddRectangle: () -> Unit,
+    onAddEllipse: () -> Unit = {},
     onAddCircle: () -> Unit = {},
     onAddText: () -> Unit = {},
     onAddImage: () -> Unit = {}
@@ -186,6 +203,21 @@ fun FloatingActionMenu(
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Default.GridOn,
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+        )
+        
+        DropdownMenuItem(
+            text = { Text("Ellipse") },
+            onClick = {
+                onAddEllipse()
+                onDismiss()
+            },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Default.RadioButtonUnchecked,
                     contentDescription = null,
                     modifier = Modifier.size(24.dp)
                 )

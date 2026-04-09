@@ -16,8 +16,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -26,13 +29,18 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.touchdesigner.app.domain.AlignmentGuide
 import com.touchdesigner.app.domain.DesignObject
 import com.touchdesigner.app.domain.GridSettings
+import com.touchdesigner.app.domain.GuideType
+import com.touchdesigner.app.domain.ObjectType
 import com.touchdesigner.app.domain.ResizeAnchor
+import com.touchdesigner.app.domain.SmartGuidesCalculator
 import com.touchdesigner.app.ui.theme.CanvasBackground
 import com.touchdesigner.app.ui.theme.CanvasGridLine
 import com.touchdesigner.app.ui.theme.SelectionHandle
 import com.touchdesigner.app.ui.theme.SelectionHighlight
+import com.touchdesigner.app.ui.theme.SmartGuideColor
 
 
 /**
@@ -66,6 +74,7 @@ fun DesignCanvas(
     var activeResizeAnchor by remember { mutableStateOf<ResizeAnchor?>(null) }
     var dragStartOffset by remember { mutableStateOf(Offset.Zero) }
     var resizeStartObject by remember { mutableStateOf<DesignObject?>(null) }
+    var activeGuides by remember { mutableStateOf<List<AlignmentGuide>>(emptyList()) }
 
     Box(
         modifier = modifier
@@ -157,7 +166,32 @@ fun DesignCanvas(
                             } else if (isDraggingObject && selectedObjectId != null) {
                                 val deltaX = dragAmount.x / viewport.scale
                                 val deltaY = dragAmount.y / viewport.scale
-                                onMoveObject(deltaX, deltaY)
+                                
+                                // Calculate guides for the dragged object
+                                val draggedObject = objects.find { it.id == selectedObjectId }
+                                if (draggedObject != null) {
+                                    // Calculate new position for guide detection
+                                    val newX = draggedObject.x + deltaX
+                                    val newY = draggedObject.y + deltaY
+                                    val previewObject = draggedObject.copy(x = newX, y = newY)
+                                    
+                                    val otherObjects = objects.filter { it.id != selectedObjectId }
+                                    val guides = SmartGuidesCalculator.calculateGuides(
+                                        previewObject,
+                                        otherObjects,
+                                        0f, 0f  // Canvas center
+                                    )
+                                    activeGuides = guides
+                                    
+                                    // Apply snap adjustment
+                                    val (snapX, snapY) = SmartGuidesCalculator.calculateSnapAdjustment(
+                                        guides, previewObject
+                                    )
+                                    
+                                    onMoveObject(deltaX + snapX, deltaY + snapY)
+                                } else {
+                                    onMoveObject(deltaX, deltaY)
+                                }
                             } else {
                                 // Pan canvas with one finger when not dragging an object
                                 onPanCanvas(dragAmount.x, dragAmount.y)
@@ -168,12 +202,14 @@ fun DesignCanvas(
                             isResizing = false
                             activeResizeAnchor = null
                             resizeStartObject = null
+                            activeGuides = emptyList()
                         },
                         onDragCancel = {
                             isDraggingObject = false
                             isResizing = false
                             activeResizeAnchor = null
                             resizeStartObject = null
+                            activeGuides = emptyList()
                         }
                     )
                 }
@@ -212,6 +248,11 @@ fun DesignCanvas(
                         drawSelectionHighlight(selected)
                         drawResizeHandles(selected, handleSizePx)
                     }
+                }
+                
+                // Draw smart guides
+                if (activeGuides.isNotEmpty()) {
+                    drawSmartGuides(activeGuides, size)
                 }
             }
         }
@@ -291,19 +332,133 @@ private fun DrawScope.drawDesignObject(obj: DesignObject) {
         rotate(obj.rotation)
         translate(-obj.width / 2, -obj.height / 2)
     }) {
-        drawRect(
-            color = obj.color,
-            topLeft = Offset.Zero,
-            size = Size(obj.width, obj.height)
-        )
-        
-        // Draw subtle border
-        drawRect(
-            color = Color.Black.copy(alpha = 0.3f),
-            topLeft = Offset.Zero,
-            size = Size(obj.width, obj.height),
-            style = Stroke(width = 1f)
-        )
+        when (obj.type) {
+            ObjectType.RECTANGLE -> {
+                if (obj.cornerRadius > 0) {
+                    // Draw rounded rectangle fill
+                    drawRoundRect(
+                        color = obj.color,
+                        topLeft = Offset.Zero,
+                        size = Size(obj.width, obj.height),
+                        cornerRadius = CornerRadius(obj.cornerRadius, obj.cornerRadius)
+                    )
+                    
+                    // Draw stroke if width > 0
+                    if (obj.strokeWidth > 0) {
+                        drawRoundRect(
+                            color = obj.strokeColor,
+                            topLeft = Offset.Zero,
+                            size = Size(obj.width, obj.height),
+                            cornerRadius = CornerRadius(obj.cornerRadius, obj.cornerRadius),
+                            style = Stroke(width = obj.strokeWidth)
+                        )
+                    } else {
+                        // Draw subtle default border
+                        drawRoundRect(
+                            color = Color.Black.copy(alpha = 0.3f),
+                            topLeft = Offset.Zero,
+                            size = Size(obj.width, obj.height),
+                            cornerRadius = CornerRadius(obj.cornerRadius, obj.cornerRadius),
+                            style = Stroke(width = 1f)
+                        )
+                    }
+                } else {
+                    // Draw regular rectangle fill
+                    drawRect(
+                        color = obj.color,
+                        topLeft = Offset.Zero,
+                        size = Size(obj.width, obj.height)
+                    )
+                    
+                    // Draw stroke if width > 0
+                    if (obj.strokeWidth > 0) {
+                        drawRect(
+                            color = obj.strokeColor,
+                            topLeft = Offset.Zero,
+                            size = Size(obj.width, obj.height),
+                            style = Stroke(width = obj.strokeWidth)
+                        )
+                    } else {
+                        // Draw subtle default border
+                        drawRect(
+                            color = Color.Black.copy(alpha = 0.3f),
+                            topLeft = Offset.Zero,
+                            size = Size(obj.width, obj.height),
+                            style = Stroke(width = 1f)
+                        )
+                    }
+                }
+            }
+            ObjectType.ELLIPSE -> {
+                // Draw ellipse fill
+                drawOval(
+                    color = obj.color,
+                    topLeft = Offset.Zero,
+                    size = Size(obj.width, obj.height)
+                )
+                
+                // Draw stroke if width > 0
+                if (obj.strokeWidth > 0) {
+                    drawOval(
+                        color = obj.strokeColor,
+                        topLeft = Offset.Zero,
+                        size = Size(obj.width, obj.height),
+                        style = Stroke(width = obj.strokeWidth)
+                    )
+                } else {
+                    // Draw subtle default border
+                    drawOval(
+                        color = Color.Black.copy(alpha = 0.3f),
+                        topLeft = Offset.Zero,
+                        size = Size(obj.width, obj.height),
+                        style = Stroke(width = 1f)
+                    )
+                }
+            }
+            ObjectType.TEXT -> {
+                // Draw text background (subtle)
+                drawRect(
+                    color = Color.Transparent,
+                    topLeft = Offset.Zero,
+                    size = Size(obj.width, obj.height)
+                )
+                
+                // Draw text
+                val textPaint = android.graphics.Paint().apply {
+                    color = obj.color.toArgb()
+                    textSize = obj.fontSize
+                    isAntiAlias = true
+                    textAlign = when (obj.textAlign) {
+                        androidx.compose.ui.text.style.TextAlign.Left -> android.graphics.Paint.Align.LEFT
+                        androidx.compose.ui.text.style.TextAlign.Center -> android.graphics.Paint.Align.CENTER
+                        androidx.compose.ui.text.style.TextAlign.Right -> android.graphics.Paint.Align.RIGHT
+                        else -> android.graphics.Paint.Align.LEFT
+                    }
+                }
+                
+                val xPos = when (obj.textAlign) {
+                    androidx.compose.ui.text.style.TextAlign.Left -> 0f
+                    androidx.compose.ui.text.style.TextAlign.Center -> obj.width / 2
+                    androidx.compose.ui.text.style.TextAlign.Right -> obj.width
+                    else -> 0f
+                }
+                
+                drawContext.canvas.nativeCanvas.drawText(
+                    obj.textContent,
+                    xPos,
+                    obj.fontSize, // Baseline position
+                    textPaint
+                )
+            }
+            else -> {
+                // Fallback to rectangle for unsupported types
+                drawRect(
+                    color = obj.color,
+                    topLeft = Offset.Zero,
+                    size = Size(obj.width, obj.height)
+                )
+            }
+        }
     }
 }
 
@@ -313,13 +468,23 @@ private fun DrawScope.drawSelectionHighlight(obj: DesignObject) {
         rotate(obj.rotation)
         translate(-obj.width / 2, -obj.height / 2)
     }) {
-        // Draw selection border
-        drawRect(
-            color = SelectionHighlight,
-            topLeft = Offset(-2f, -2f),
-            size = Size(obj.width + 4f, obj.height + 4f),
-            style = Stroke(width = 2f)
-        )
+        // Draw selection border with rounded corners if applicable
+        if (obj.type == ObjectType.RECTANGLE && obj.cornerRadius > 0) {
+            drawRoundRect(
+                color = SelectionHighlight,
+                topLeft = Offset(-2f, -2f),
+                size = Size(obj.width + 4f, obj.height + 4f),
+                cornerRadius = CornerRadius(obj.cornerRadius + 2, obj.cornerRadius + 2),
+                style = Stroke(width = 2f)
+            )
+        } else {
+            drawRect(
+                color = SelectionHighlight,
+                topLeft = Offset(-2f, -2f),
+                size = Size(obj.width + 4f, obj.height + 4f),
+                style = Stroke(width = 2f)
+            )
+        }
     }
 }
 
@@ -355,6 +520,34 @@ private fun DrawScope.drawResizeHandles(obj: DesignObject, handleSize: Float) {
                 size = Size(handleSize, handleSize),
                 style = Stroke(width = 1f)
             )
+        }
+    }
+}
+
+private fun DrawScope.drawSmartGuides(guides: List<AlignmentGuide>, canvasSize: Size) {
+    val guideColor = SmartGuideColor
+    val guideWidth = 1f
+    
+    guides.forEach { guide ->
+        when (guide.type) {
+            GuideType.VERTICAL -> {
+                // Draw vertical line
+                drawLine(
+                    color = guideColor,
+                    start = Offset(guide.position, -canvasSize.height),
+                    end = Offset(guide.position, canvasSize.height * 2),
+                    strokeWidth = guideWidth
+                )
+            }
+            GuideType.HORIZONTAL -> {
+                // Draw horizontal line
+                drawLine(
+                    color = guideColor,
+                    start = Offset(-canvasSize.width, guide.position),
+                    end = Offset(canvasSize.width * 2, guide.position),
+                    strokeWidth = guideWidth
+                )
+            }
         }
     }
 }

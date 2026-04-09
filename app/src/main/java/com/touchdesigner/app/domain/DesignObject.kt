@@ -1,6 +1,7 @@
 package com.touchdesigner.app.domain
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import java.util.UUID
 
 /**
@@ -19,7 +20,15 @@ data class DesignObject(
     val name: String = "Object",
     val zIndex: Int = 0,
     val isVisible: Boolean = true,
-    val opacity: Float = 1f
+    val opacity: Float = 1f,
+    val cornerRadius: Float = 0f,
+    // Text properties
+    val textContent: String = "",
+    val fontSize: Float = 24f,
+    val textAlign: TextAlign = TextAlign.Left,
+    // Stroke properties
+    val strokeWidth: Float = 0f,
+    val strokeColor: Color = Color.Black
 ) {
     /**
      * Center point of the object in canvas coordinates
@@ -86,7 +95,8 @@ data class DesignObject(
             y: Float = 0f,
             width: Float = 150f,
             height: Float = 150f,
-            color: Color = Color.Blue
+            color: Color = Color.Blue,
+            cornerRadius: Float = 12f
         ): DesignObject = DesignObject(
             type = ObjectType.RECTANGLE,
             x = x,
@@ -94,8 +104,55 @@ data class DesignObject(
             width = width,
             height = height,
             color = color,
-            name = "Rectangle"
+            name = "Rectangle",
+            cornerRadius = cornerRadius
         )
+
+        /**
+         * Creates a new ellipse at the specified position
+         */
+        fun createEllipse(
+            x: Float = 0f,
+            y: Float = 0f,
+            width: Float = 150f,
+            height: Float = 150f,
+            color: Color = Color.Red
+        ): DesignObject = DesignObject(
+            type = ObjectType.ELLIPSE,
+            x = x,
+            y = y,
+            width = width,
+            height = height,
+            color = color,
+            name = "Ellipse"
+        )
+
+        /**
+         * Creates a new text object at the specified position
+         */
+        fun createText(
+            x: Float = 0f,
+            y: Float = 0f,
+            text: String = "Double tap to edit",
+            fontSize: Float = 32f,
+            color: Color = Color.Black
+        ): DesignObject {
+            // Calculate approximate width based on text length and font size
+            val approximateWidth = text.length * fontSize * 0.6f
+            val approximateHeight = fontSize * 1.5f
+            
+            return DesignObject(
+                type = ObjectType.TEXT,
+                x = x,
+                y = y,
+                width = approximateWidth.coerceAtLeast(100f),
+                height = approximateHeight.coerceAtLeast(50f),
+                color = color,
+                name = "Text",
+                textContent = text,
+                fontSize = fontSize
+            )
+        }
     }
 }
 
@@ -103,7 +160,8 @@ enum class ObjectType {
     RECTANGLE,
     ELLIPSE,
     TEXT,
-    IMAGE
+    IMAGE,
+    LINE
 }
 
 enum class ResizeAnchor {

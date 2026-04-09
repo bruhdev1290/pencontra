@@ -17,11 +17,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.ZoomOutMap
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -42,10 +46,13 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun FloatingToolbar(
     onAddRectangle: () -> Unit,
+    onAddEllipse: () -> Unit,
+    onAddText: () -> Unit,
     onUndo: () -> Unit,
     onRedo: () -> Unit,
     onToggleGrid: () -> Unit,
     onResetViewport: () -> Unit,
+    onShowMenu: () -> Unit = {},
     canUndo: Boolean,
     canRedo: Boolean,
     isGridVisible: Boolean,
@@ -66,12 +73,26 @@ fun FloatingToolbar(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Add shape button
+            // Add rectangle button
             ToolbarButton(
                 icon = Icons.Default.Add,
-                label = "Add",
+                label = "Rect",
                 onClick = onAddRectangle,
                 highlighted = true
+            )
+            
+            // Add ellipse button
+            ToolbarButton(
+                icon = Icons.Default.RadioButtonUnchecked,
+                label = "Ellipse",
+                onClick = onAddEllipse
+            )
+            
+            // Add text button
+            ToolbarButton(
+                icon = Icons.Default.TextFields,
+                label = "Text",
+                onClick = onAddText
             )
             
             ToolbarDivider()
@@ -107,6 +128,15 @@ fun FloatingToolbar(
                 label = "Reset",
                 onClick = onResetViewport
             )
+            
+            ToolbarDivider()
+            
+            // Menu button
+            ToolbarButton(
+                icon = Icons.Default.MoreVert,
+                label = "Menu",
+                onClick = onShowMenu
+            )
         }
     }
 }
@@ -120,6 +150,7 @@ fun SelectionToolbar(
     onDelete: () -> Unit,
     onBringToFront: () -> Unit,
     onSendToBack: () -> Unit,
+    onEdit: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -134,8 +165,17 @@ fun SelectionToolbar(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // Show Edit button for text objects
+            if (onEdit != null) {
+                ToolbarButton(
+                    icon = Icons.Default.Edit,
+                    label = "Edit",
+                    onClick = onEdit
+                )
+            }
+            
             ToolbarButton(
-                icon = Icons.Default.Edit,
+                icon = Icons.Default.ContentCopy,
                 label = "Duplicate",
                 onClick = onDuplicate
             )

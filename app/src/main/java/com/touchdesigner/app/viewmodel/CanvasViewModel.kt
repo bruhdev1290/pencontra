@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.touchdesigner.app.domain.ClipboardManager
 import com.touchdesigner.app.domain.CanvasStateSnapshot
 import com.touchdesigner.app.domain.CanvasViewport
 import com.touchdesigner.app.domain.DesignObject
@@ -78,6 +79,20 @@ class CanvasViewModel : ViewModel() {
             DesignObject.createRectangle(
                 x = 250f, y = 400f, width = 150f, height = 100f,
                 color = Color(0xFFFF9800)
+            ),
+            DesignObject.createEllipse(
+                x = 600f, y = 150f, width = 200f, height = 120f,
+                color = Color(0xFFE91E63)
+            ),
+            DesignObject.createEllipse(
+                x = 150f, y = 350f, width = 100f, height = 100f,
+                color = Color(0xFF9C27B0)
+            ),
+            DesignObject.createText(
+                x = 450f, y = 100f,
+                text = "Hello TouchDesigner!",
+                fontSize = 36f,
+                color = Color(0xFF333333)
             )
         )
         
@@ -118,6 +133,81 @@ class CanvasViewModel : ViewModel() {
     }
 
     /**
+     * Creates a new ellipse at the center of the current viewport
+     */
+    fun createEllipse() {
+        val currentState = _uiState.value
+        val (screenX, screenY) = currentState.viewport.canvasToScreen(0f, 0f)
+        val centerX = (screenX + 400f) / currentState.viewport.scale
+        val centerY = (screenY + 300f) / currentState.viewport.scale
+
+        val newObject = DesignObject.createEllipse(
+            x = centerX - 75f,
+            y = centerY - 75f,
+            width = 150f,
+            height = 100f,
+            color = Color(
+                red = (0..255).random() / 255f,
+                green = (0..255).random() / 255f,
+                blue = (0..255).random() / 255f
+            )
+        )
+
+        updateState { state ->
+            state.copy(
+                objects = state.objects + newObject,
+                selectedObjectId = newObject.id
+            )
+        }
+    }
+
+    /**
+     * Creates a new text object at the center of the current viewport
+     */
+    fun createText() {
+        val currentState = _uiState.value
+        val (screenX, screenY) = currentState.viewport.canvasToScreen(0f, 0f)
+        val centerX = (screenX + 400f) / currentState.viewport.scale
+        val centerY = (screenY + 300f) / currentState.viewport.scale
+
+        val newObject = DesignObject.createText(
+            x = centerX - 100f,
+            y = centerY - 25f,
+            text = "Double tap to edit",
+            fontSize = 32f,
+            color = Color.Black
+        )
+
+        updateState { state ->
+            state.copy(
+                objects = state.objects + newObject,
+                selectedObjectId = newObject.id
+            )
+        }
+    }
+
+    /**
+     * Updates the text content and font size of the selected text object
+     */
+    fun updateSelectedText(text: String, fontSize: Float) {
+        val selectedId = _uiState.value.selectedObjectId ?: return
+        val selected = _uiState.value.selectedObject ?: return
+        
+        // Recalculate width based on new text
+        val newWidth = (text.length * fontSize * 0.6f).coerceAtLeast(100f)
+        val newHeight = (fontSize * 1.5f).coerceAtLeast(50f)
+        
+        updateObject(selectedId) { obj ->
+            obj.copy(
+                textContent = text,
+                fontSize = fontSize,
+                width = newWidth,
+                height = newHeight
+            )
+        }
+    }
+
+    /**
      * Deletes the currently selected object
      */
     fun deleteSelectedObject() {
@@ -137,11 +227,7 @@ class CanvasViewModel : ViewModel() {
     fun duplicateSelectedObject() {
         val selected = _uiState.value.selectedObject ?: return
         
-        val duplicated = selected.copy(
-            id = UUID.randomUUID().toString(),
-            x = selected.x + 20f,
-            y = selected.y + 20f
-        )
+        val duplicated = ClipboardManager.duplicate(selected)
 
         updateState { state ->
             state.copy(
@@ -150,6 +236,34 @@ class CanvasViewModel : ViewModel() {
             )
         }
     }
+
+    /**
+     * Copies the currently selected object to clipboard
+     */
+    fun copySelectedObject() {
+        val selected = _uiState.value.selectedObject ?: return
+        ClipboardManager.copy(selected)
+    }
+
+    /**
+     * Pastes the object from clipboard
+     */
+    fun pasteObject() {
+        val currentState = _uiState.value
+        val pastedObject = ClipboardManager.paste(currentState.viewport) ?: return
+
+        updateState { state ->
+            state.copy(
+                objects = state.objects + pastedObject,
+                selectedObjectId = pastedObject.id
+            )
+        }
+    }
+
+    /**
+     * Checks if clipboard has data available for pasting
+     */
+    val canPaste: Boolean get() = ClipboardManager.hasData()
 
     /**
      * Changes the z-index of the selected object
@@ -244,6 +358,30 @@ class CanvasViewModel : ViewModel() {
     fun updateSelectedObjectRotation(rotation: Float) {
         val selectedId = _uiState.value.selectedObjectId ?: return
         updateObject(selectedId) { it.copy(rotation = rotation) }
+    }
+
+    /**
+     * Updates the corner radius of the selected object
+     */
+    fun updateSelectedObjectCornerRadius(cornerRadius: Float) {
+        val selectedId = _uiState.value.selectedObjectId ?: return
+        updateObject(selectedId) { it.copy(cornerRadius = cornerRadius) }
+    }
+
+    /**
+     * Updates the stroke width of the selected object
+     */
+    fun updateSelectedObjectStrokeWidth(strokeWidth: Float) {
+        val selectedId = _uiState.value.selectedObjectId ?: return
+        updateObject(selectedId) { it.copy(strokeWidth = strokeWidth) }
+    }
+
+    /**
+     * Updates the stroke color of the selected object
+     */
+    fun updateSelectedObjectStrokeColor(strokeColor: Color) {
+        val selectedId = _uiState.value.selectedObjectId ?: return
+        updateObject(selectedId) { it.copy(strokeColor = strokeColor) }
     }
 
     private fun updateObject(objectId: String, transform: (DesignObject) -> DesignObject) {
